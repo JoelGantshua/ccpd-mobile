@@ -42,7 +42,7 @@ import {
         throw invalid();
       }
   
-      if (!user.emailVerifiedAt || !user.isActive) {
+      if (!user.emailVerifiedAt || !user.isActive || (user.role === 'MEMBRE' && user.accountStatus !== 'ACTIVE')) {
         throw invalid();
       }
   
@@ -52,6 +52,7 @@ import {
       });
   
       return {
+        passwordHash: user.passwordHash,
         accessToken,
         tokenType: 'Bearer',
         expiresIn: 900,

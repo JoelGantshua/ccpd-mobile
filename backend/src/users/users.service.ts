@@ -1,3 +1,4 @@
+import { StatisticsCacheService } from '../redis/statistics-cache.service.js';
 
 import {
     Injectable,
@@ -10,7 +11,7 @@ import {
   
   @Injectable()
   export class UsersService {
-    constructor(private readonly prisma: PrismaService) {}
+    constructor(private readonly prisma: PrismaService, private readonly cache: StatisticsCacheService) {}
   
     // Recherche interne pour l'authentification.
     // Ne jamais retourner directement cet objet dans une API publique.
@@ -43,7 +44,8 @@ import {
       email: string;
       passwordHash: string;
       provinceId: string;
-    }) {
+    }, tx?: Prisma.TransactionClient) {
+      const db = tx ?? this.prisma;
       const fullName = data.fullName.trim();
       const email = data.email.trim().toLowerCase();
   
@@ -69,7 +71,7 @@ import {
         'Tshopo',
       ];
   
-      const province = await this.prisma.province.findUnique({
+      const province = await db.province.findUnique({
         where: { id: data.provinceId },
       });
   
@@ -92,7 +94,7 @@ import {
       }
   
       try {
-        return await this.prisma.user.create({
+        const member = await db.user.create({
           data: {
             fullName,
             email,
@@ -100,6 +102,7 @@ import {
             provinceId: province.id,
             role: 'MEMBRE',
             isActive: false,
+            accountStatus: 'PENDING_VERIFICATION',
           },
           select: {
             id: true,
@@ -111,6 +114,8 @@ import {
             createdAt: true,
           },
         });
+        if (!tx) await this.cache.invalidate();
+        return member;
       } catch (error) {
         if (
           error instanceof Prisma.PrismaClientKnownRequestError &&

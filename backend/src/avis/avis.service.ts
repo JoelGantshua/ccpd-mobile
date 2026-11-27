@@ -1,4 +1,5 @@
-﻿import {
+import { StatisticsCacheService } from '../redis/statistics-cache.service.js';
+import {
   Injectable,
   BadRequestException,
   ForbiddenException,
@@ -17,7 +18,7 @@ export type AvisAuthor = {
 @Injectable()
 export class AvisService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly prisma: PrismaService, private readonly cache: StatisticsCacheService
   ) {}
 
   async create(dto: CreateAvisDto, user: AvisAuthor) {
@@ -73,6 +74,7 @@ export class AvisService {
       },
     });
 
+    await this.cache.invalidate();
     return {
       success: true,
       message: 'Votre avis a ete recu et attend validation.',

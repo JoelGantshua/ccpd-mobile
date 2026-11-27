@@ -1,76 +1,17 @@
-﻿import { randomUUID } from 'node:crypto';
+import { StatisticsCacheService } from '../redis/statistics-cache.service.js';
 import {
   BadRequestException,
-  HttpException,
-  HttpStatus,
   Injectable,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
-  generateEmailVerificationCode,
   hashEmailCode,
 } from './security/email-token.js';
 
 @Injectable()
 export class EmailVerificationService {
-  constructor(private readonly prisma: PrismaService) {}
-
-  async issueToken(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, emailVerifiedAt: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('Utilisateur introuvable');
-    }
-
-    if (user.emailVerifiedAt) {
-      throw new BadRequestException('Adresse deja verifiee');
-    }
-
-    const generated = generateEmailVerificationCode(userId);
-
-    const result = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      INSERT INTO "EmailVerificationToken" AS existing (
-        "id", "userId", "tokenHash", "expiresAt",
-        "createdAt", "attempts"
-      )
-      SELECT
-        ${randomUUID()}, u."id",
-        ${generated.codeHash}, ${generated.expiresAt},
-        CURRENT_TIMESTAMP, 0
-      FROM "User" AS u
-      WHERE u."id" = ${userId}
-        AND u."emailVerifiedAt" IS NULL
-
-      ON CONFLICT ("userId") DO UPDATE
-      SET
-        "tokenHash" = EXCLUDED."tokenHash",
-        "expiresAt" = EXCLUDED."expiresAt",
-        "consumedAt" = NULL,
-        "createdAt" = CURRENT_TIMESTAMP,
-        "attempts" = 0
-      WHERE existing."createdAt"
-        <= CURRENT_TIMESTAMP - INTERVAL '5 minutes'
-
-      RETURNING "id"::text AS id
-    `;
-
-    if (result.length !== 1) {
-      throw new HttpException(
-        'Veuillez patienter avant de demander un nouveau code',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
-    return {
-      token: generated.code,
-      expiresAt: generated.expiresAt,
-    };
-  }
+  constructor(private readonly prisma: PrismaService, private readonly cache: StatisticsCacheService) {}
 
   async consumeToken(
     email: string,
@@ -90,6 +31,10 @@ export class EmailVerificationService {
         FROM "User"
         WHERE LOWER("email") = ${normalizedEmail}
           AND "emailVerifiedAt" IS NULL
+          AND "role" = 'MEMBRE'
+          AND "accountStatus" = 'PENDING_VERIFICATION'
+          AND NOT "isActive"
+        FOR UPDATE
       `;
 
       if (users.length !== 1) return false;
@@ -131,14 +76,21 @@ export class EmailVerificationService {
         UPDATE "User"
         SET
           "emailVerifiedAt" = CURRENT_TIMESTAMP,
+          "isActive" = TRUE,
+          "accountStatus" = 'ACTIVE',
           "updatedAt" = CURRENT_TIMESTAMP
         WHERE "id" = ${userId}
           AND "emailVerifiedAt" IS NULL
+          AND "role" = 'MEMBRE'
+          AND "accountStatus" = 'PENDING_VERIFICATION'
+          AND NOT "isActive"
         RETURNING "id"::text AS id
       `;
 
-      return verified.length === 1;
-    });
+      if (verified.length !== 1) throw new Error('Verification transaction conflict');
+      await tx.emailOutbox.updateMany({ where: { userId, purpose: 'VERIFY_EMAIL', status: { in: ['PENDING', 'PROCESSING'] } }, data: { status: 'CANCELLED', encryptedPayload: null, leaseId: null, processingUntil: null } });
+      return true;
+    }, { maxWait: 5000, timeout: 15000 });
 
     if (!result) {
       throw new UnauthorizedException(
@@ -146,6 +98,7 @@ export class EmailVerificationService {
       );
     }
 
+    await this.cache.invalidate();
     return { verified: true };
   }
 }

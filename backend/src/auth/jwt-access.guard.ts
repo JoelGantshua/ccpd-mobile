@@ -87,9 +87,10 @@ export class JwtAccessGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    const user = await this.prisma.user.findUnique({
+    const user = await this.prisma.user.findFirst({
       where: {
         id: payload.sub,
+        sessions: { some: { id: payload.sid, revokedAt: null, expiresAt: { gt: new Date() } } },
       },
       select: {
         id: true,
@@ -97,6 +98,7 @@ export class JwtAccessGuard implements CanActivate {
         role: true,
         provinceId: true,
         isActive: true,
+        accountStatus: true,
         emailVerifiedAt: true,
       },
     });
@@ -104,7 +106,8 @@ export class JwtAccessGuard implements CanActivate {
     if (
       !user ||
       !user.isActive ||
-      !user.emailVerifiedAt
+      !user.emailVerifiedAt ||
+      (user.role === 'MEMBRE' && user.accountStatus !== 'ACTIVE')
     ) {
       throw new UnauthorizedException();
     }

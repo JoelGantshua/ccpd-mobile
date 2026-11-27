@@ -15,6 +15,7 @@ export class ProvincialMembersService {
     role: true,
     provinceId: true,
     isActive: true,
+    accountStatus: true,
     emailVerifiedAt: true,
     createdAt: true,
   } as const;
@@ -39,6 +40,7 @@ export class ProvincialMembersService {
         role: 'MEMBRE',
         provinceId,
         isActive: false,
+          accountStatus: 'UNDER_REVIEW',
         emailVerifiedAt: {
           not: null,
         },

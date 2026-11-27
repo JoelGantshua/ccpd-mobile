@@ -9,6 +9,13 @@ let tokens: AuthTokens | null = null
 let generation = 0
 let refreshing: Promise<string> | null = null
 
+export const SESSION_EXPIRED_EVENT = 'ccpd:session-expired'
+
+function expireSession() {
+  clearSession()
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+}
+
 export function clearSession() {
   generation++
   tokens = null
@@ -97,7 +104,7 @@ async function refreshAccessToken(): Promise<string> {
         error instanceof ApiError &&
         error.status === 401
       ) {
-        clearSession()
+        expireSession()
       }
 
       throw error
@@ -120,6 +127,7 @@ export async function adminApi<T>(
   options: RequestInit = {},
 ): Promise<T> {
   if (!tokens) {
+    expireSession()
     throw new ApiError('Session expiree.', 401)
   }
 
@@ -145,7 +153,14 @@ export async function adminApi<T>(
       throw new ApiError('Session expiree.', 401)
     }
 
-    return api<T>(path, options, token)
+    try {
+      return await api<T>(path, options, token)
+    } catch (retryError) {
+      if (retryError instanceof ApiError && retryError.status === 401 && generation === currentGeneration && tokens?.accessToken === token) {
+        expireSession()
+      }
+      throw retryError
+    }
   }
 }
 
