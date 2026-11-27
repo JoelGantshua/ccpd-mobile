@@ -1,4 +1,10 @@
-﻿import React, { useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAwareScreen } from '../ui/KeyboardAwareScreen';
+import { OtpInput } from '../ui/OtpInput';
+import { translateError } from '../ui/auth-errors';
+import { useLanguage } from '../ui/language';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -11,6 +17,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { apiRequest } from '../lib/api';
 
 export default function VerificationEmailScreen() {
+  const { t } = useLanguage();
   const params = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(params.email ?? '');
   const [code, setCode] = useState('');
@@ -62,33 +69,28 @@ export default function VerificationEmailScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Verification de l'e-mail</Text>
+    <SafeAreaView style={{flex:1,backgroundColor:"#F5F7FA"}}>
+      <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingHorizontal:16}}><Pressable onPress={()=>router.canGoBack()?router.back():router.replace("/connexion")} style={{minHeight:48,justifyContent:"center"}}><Text>{t("Retour","Rudi")}</Text></Pressable><LanguageSwitcher /></View>
+      <KeyboardAwareScreen contentContainerStyle={styles.container}>
+      <Text style={styles.title}>{t("Verification de l'e-mail","Thibitisha barua pepe")}</Text>
 
       {verified ? (
         <>
-          <Text style={styles.message}>
-            Adresse e-mail vérifiée avec succès. Votre compte est activé.
-            Vous pouvez maintenant vous connecter.
-          </Text>
+          <Text style={styles.message}>{t("Adresse e-mail vérifiée avec succès. Votre compte est activé. Vous pouvez maintenant vous connecter.","Barua pepe imethibitishwa. Akaunti yako imeamilishwa. Unaweza kuingia sasa.")}</Text>
           <Pressable
             style={styles.button}
             onPress={() => router.replace('/connexion')}
           >
-            <Text style={styles.buttonText}>
-              Retour a la connexion
-            </Text>
+            <Text style={styles.buttonText}>{t("Retour a la connexion","Rudi kwenye kuingia")}</Text>
           </Pressable>
         </>
       ) : (
         <>
-          <Text style={styles.message}>
-            Saisissez le code a 6 chiffres recu par e-mail.
-          </Text>
+          <Text style={styles.message}>{t("Saisissez le code a 6 chiffres recu par e-mail.","Ingiza msimbo wa tarakimu sita uliotumwa kwa barua pepe.")}</Text>
 
           <TextInput
             style={styles.input}
-            placeholder="Adresse e-mail"
+            placeholder={t("Adresse e-mail","Barua pepe")}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -97,18 +99,10 @@ export default function VerificationEmailScreen() {
             editable={!busy}
           />
 
-          <TextInput
-            style={styles.input}
-            placeholder="Code a 6 chiffres"
-            value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            maxLength={6}
-            editable={!busy}
-          />
+          <OtpInput value={code} onChange={setCode} disabled={busy} />
 
           {!!error && (
-            <Text style={styles.error}>{error}</Text>
+            <Text style={styles.error}>{translateError(error, t)}</Text>
           )}
 
           <Pressable
@@ -119,20 +113,19 @@ export default function VerificationEmailScreen() {
             {busy ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.buttonText}>
-                Verifier mon adresse
-              </Text>
+              <Text style={styles.buttonText}>{t("Verifier mon adresse","Thibitisha barua pepe yangu")}</Text>
             )}
           </Pressable>
         </>
       )}
-    </View>
+    </KeyboardAwareScreen>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
     backgroundColor: '#F5F7FA',
@@ -142,7 +135,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
     marginBottom: 20,
-    color: '#102B48',
+    color: '#0A2545',
   },
   message: {
     fontSize: 15,
@@ -161,7 +154,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   button: {
-    backgroundColor: '#102B48',
+    backgroundColor: '#0A2545',
     padding: 17,
     borderRadius: 12,
     alignItems: 'center',

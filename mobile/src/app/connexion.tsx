@@ -1,3 +1,4 @@
+import { translateError } from '../ui/auth-errors';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -25,7 +26,7 @@ import {
   logoutCCPD,
 } from '../lib/auth-session';
 
-const NAVY = '#102B48';
+const NAVY = '#0A2545';
 
 export default function ConnexionScreen() {
   const { t } = useLanguage();
@@ -33,6 +34,7 @@ export default function ConnexionScreen() {
   const [retry, setRetry] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
   const [user, setUser] = useState<CCPDUser | null>(null);
   const [checking, setChecking] = useState(true);
   const [opened, setOpened] = useState(false);
@@ -128,13 +130,13 @@ export default function ConnexionScreen() {
           onPress={() =>
             router.canGoBack()
               ? router.back()
-              : router.replace('/explorer')
+              : router.replace('/(tabs)')
           }
           style={styles.back}
           accessibilityRole="button"
         >
           <ArrowLeft size={21} color={NAVY} />
-          <Text style={styles.backText}>Retour</Text>
+          <Text style={styles.backText}>{t("Retour","Rudi")}</Text>
         </Pressable>
 
         <Text style={[styles.headerTitle, {flex: 1}]}>{t("Mon compte", "Akaunti yangu")}</Text>
@@ -176,18 +178,16 @@ export default function ConnexionScreen() {
             </>
           ) : user ? (
             <>
-              <Text style={styles.title}>Bienvenue !</Text>
-              <Text style={styles.subtitle}>
-                Vous êtes connecté à votre compte CCPD.
-              </Text>
+              <Text style={styles.title}>{t("Bienvenue !","Karibu!")}</Text>
+              <Text style={styles.subtitle}>{t("Vous êtes connecté à votre compte CCPD.","Umeingia katika akaunti yako ya CCPD.")}</Text>
 
               <View style={styles.profile}>
-                <Text style={styles.profileLabel}>Nom du membre</Text>
+                <Text style={styles.profileLabel}>{t("Nom du membre","Jina la mwanachama")}</Text>
                 <Text style={styles.profileValue}>
                   {user.fullName}
                 </Text>
 
-                <Text style={styles.profileLabel}>Rôle</Text>
+                <Text style={styles.profileLabel}>{t("Rôle","Wajibu")}</Text>
                 <Text style={styles.profileValue}>
                   {user.role}
                 </Text>
@@ -210,13 +210,10 @@ export default function ConnexionScreen() {
             </>
           ) : (
             <>
-              <Text style={styles.title}>Connexion CCPD</Text>
-              <Text style={styles.subtitle}>
-                Connectez-vous pour participer aux activités
-                et donner votre avis.
-              </Text>
+              <Text style={styles.title}>{t("Connexion CCPD","Ingia CCPD Bloc Est")}</Text>
+              <Text style={styles.subtitle}>{t("Connectez-vous pour participer aux activités et donner votre avis.","Ingia ili kushiriki katika shughuli na kutoa maoni yako.")}</Text>
 
-              <Text style={styles.label}>Adresse e-mail</Text>
+              <Text style={styles.label}>{t("Adresse e-mail","Barua pepe")}</Text>
               <TextInput
                 style={styles.input}
                 placeholder="nom@exemple.com"
@@ -229,24 +226,25 @@ export default function ConnexionScreen() {
                 editable={!busy}
               />
 
-              <Text style={styles.label}>Mot de passe</Text>
+              <Text style={styles.label}>{t("Mot de passe","Nenosiri")}</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Votre mot de passe"
+                placeholder={t("Votre mot de passe","Nenosiri lako")}
                 placeholderTextColor="#8793A0"
-                secureTextEntry
+                secureTextEntry={!visible}
                 autoComplete="password"
                 value={password}
                 onChangeText={setPassword}
                 editable={!busy}
               />
 
+              <Pressable accessibilityRole="button" onPress={() => setVisible(v=>!v)} style={{minHeight:44,justifyContent:"center"}}><Text style={styles.backText}>{visible?t("Masquer le mot de passe","Ficha nenosiri"):t("Afficher le mot de passe","Onyesha nenosiri")}</Text></Pressable>
               <Pressable disabled={busy} accessibilityRole="button" onPress={() => router.push('/mot-de-passe-oublie')} style={{ paddingVertical: 12 }}>
-                <Text style={{ color: NAVY, fontWeight: '700' }}>Mot de passe oublié ?</Text>
+                <Text style={{ color: NAVY, fontWeight: '700' }}>{t("Mot de passe oublié ?","Umesahau nenosiri?")}</Text>
               </Pressable>
 
               {!!message && (
-                <Text style={styles.error}>{message}</Text>
+                <Text style={styles.error}>{translateError(message, t)}</Text>
               )}
 
               <Pressable
@@ -269,14 +267,10 @@ export default function ConnexionScreen() {
   onPress={() => router.push('/inscription')}
   style={{ paddingVertical: 18, alignItems: 'center' }}
 >
-  <Text style={{ color: NAVY, fontWeight: '800', fontSize: 15 }}>
-    Pas encore de compte ? S'inscrire
-  </Text>
+  <Text style={{ color: NAVY, fontWeight: '800', fontSize: 15 }}>{t("Pas encore de compte ? S'inscrire","Huna akaunti? Jisajili")}</Text>
 </Pressable>
 
-<Text style={styles.hint}>
-  Connexion Google disponible prochainement.
-</Text>
+
             </>
           )}
         </ScrollView>
@@ -288,7 +282,7 @@ export default function ConnexionScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#F7F8FA',
+    backgroundColor: '#F5F7FA',
   },
   flex: {
     flex: 1,

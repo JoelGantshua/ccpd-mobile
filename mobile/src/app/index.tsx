@@ -1,4 +1,6 @@
-﻿import React from 'react';
+import { useLanguage } from '../ui/language';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import React from 'react';
 import {
   Image,
   Pressable,
@@ -10,13 +12,15 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowRight } from 'lucide-react-native';
 
-const NAVY = '#102B48';
-const GREEN = '#064B32';
+const NAVY = '#0A2545';
+const GREEN = '#D7BC8C';
 
 export default function BienvenueScreen() {
+  const { t } = useLanguage();
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
+        <View style={{alignItems:"flex-end"}}><LanguageSwitcher /></View>
         <View style={styles.main}>
           <Image
             source={require('../../assets/images/ccpdlogo.png')}
@@ -25,14 +29,9 @@ export default function BienvenueScreen() {
             accessibilityLabel="Logo officiel Initiative CCPD Bloc Est RDC"
           />
 
-          <Text style={styles.title}>
-            Bienvenue sur CCPD Bloc Est
-          </Text>
+          <Text style={styles.title}>{t("Bienvenue sur CCPD Bloc Est","Karibu CCPD Bloc Est")}</Text>
 
-          <Text style={styles.subtitle}>
-            Un espace de consultation, de participation,
-            de paix et de développement.
-          </Text>
+          <Text style={styles.subtitle}>{t("Un espace de consultation, de participation, de paix et de développement.","Nafasi ya mashauriano, ushiriki, amani na maendeleo.")}</Text>
         </View>
 
         <View style={styles.footer}>
@@ -41,15 +40,11 @@ export default function BienvenueScreen() {
             onPress={() => router.push('/connexion')}
             accessibilityRole="button"
           >
-            <Text style={styles.buttonText}>
-              Continuer
-            </Text>
-            <ArrowRight size={21} color="#FFFFFF" />
+            <Text style={styles.buttonText}>{t("Continuer","Endelea")}</Text>
+            <ArrowRight size={21} color={NAVY} />
           </Pressable>
 
-          <Text style={styles.footerText}>
-            Initiative CCPD · Bloc Est RDC
-          </Text>
+          <Text style={styles.footerText}>{t("Initiative CCPD · Bloc Est RDC","Initiative CCPD · Bloc Est RDC")}</Text>
         </View>
       </View>
     </SafeAreaView>
@@ -59,7 +54,7 @@ export default function BienvenueScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0A2545',
   },
   container: {
     flex: 1,
@@ -87,7 +82,7 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 15,
     lineHeight: 24,
-    color: '#637487',
+    color: '#FFFFFF',
     textAlign: 'center',
     maxWidth: 320,
   },
@@ -96,7 +91,7 @@ const styles = StyleSheet.create({
   },
   button: {
     minHeight: 58,
-    backgroundColor: NAVY,
+    backgroundColor: "#D7BC8C",
     borderRadius: 15,
     flexDirection: 'row',
     justifyContent: 'center',
@@ -104,7 +99,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: NAVY,
     fontSize: 17,
     fontWeight: '800',
   },

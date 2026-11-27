@@ -1,3 +1,7 @@
+import { KeyboardAwareScreen } from '../ui/KeyboardAwareScreen';
+import { translateError } from '../ui/auth-errors';
+import { useLanguage } from '../ui/language';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -15,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, ChevronDown } from 'lucide-react-native';
 import { apiRequest, ApiError } from '../lib/api';
 
-const NAVY = '#102B48';
+const NAVY = '#0A2545';
 
 type Province = {
   id: string;
@@ -28,6 +32,7 @@ type ProvinceResponse =
   | { value: Province[] };
 
 export default function InscriptionScreen() {
+  const { t } = useLanguage();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -153,12 +158,10 @@ export default function InscriptionScreen() {
   if (registered) {
     return (
       <SafeAreaView style={styles.safe}>
+      <View style={{alignItems:"flex-end",paddingHorizontal:16}}><LanguageSwitcher /></View>
         <View style={styles.success}>
-          <Text style={styles.title}>Inscription enregistrée !</Text>
-          <Text style={styles.description}>
-            Consultez votre messagerie pour vérifier votre adresse e-mail.
-            Votre compte sera activé après vérification de votre adresse e-mail.
-          </Text>
+          <Text style={styles.title}>{t("Inscription enregistrée !","Usajili umepokelewa!")}</Text>
+          <Text style={styles.description}>{t("Consultez votre messagerie pour vérifier votre adresse e-mail. Votre compte sera activé après vérification de votre adresse e-mail.","Angalia barua pepe yako. Akaunti yako itaamilishwa baada ya kuthibitisha barua pepe.")}</Text>
 
 
           <Pressable
@@ -170,17 +173,13 @@ export default function InscriptionScreen() {
     })
   }
 >
-  <Text style={styles.buttonText}>
-    Vérifier mon adresse e-mail
-  </Text>
+  <Text style={styles.buttonText}>{t("Vérifier mon adresse e-mail","Thibitisha barua pepe yangu")}</Text>
 </Pressable>
           <Pressable
             style={styles.button}
             onPress={() => router.replace('/connexion')}
           >
-            <Text style={styles.buttonText}>
-              Retour à la connexion
-            </Text>
+            <Text style={styles.buttonText}>{t("Retour à la connexion","Rudi kwenye kuingia")}</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -189,7 +188,8 @@ export default function InscriptionScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView
+      <View style={{alignItems:"flex-end",paddingHorizontal:16}}><LanguageSwitcher /></View>
+      <KeyboardAwareScreen
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -198,25 +198,23 @@ export default function InscriptionScreen() {
           onPress={() => router.back()}
         >
           <ArrowLeft color={NAVY} size={21} />
-          <Text style={styles.backText}>Retour</Text>
+          <Text style={styles.backText}>{t("Retour","Rudi")}</Text>
         </Pressable>
 
-        <Text style={styles.title}>Créer un compte CCPD</Text>
-        <Text style={styles.description}>
-          Rejoignez l'espace numérique CCPD Bloc Est.
-        </Text>
+        <Text style={styles.title}>{t("Créer un compte CCPD","Fungua akaunti ya CCPD")}</Text>
+        <Text style={styles.description}>{t("Rejoignez l'espace numérique CCPD Bloc Est.","Jiunge na CCPD Bloc Est.")}</Text>
 
-        <Text style={styles.label}>Nom complet</Text>
+        <Text style={styles.label}>{t("Nom complet","Jina kamili")}</Text>
         <TextInput
           style={styles.input}
           value={fullName}
           onChangeText={setFullName}
-          placeholder="Votre nom complet"
+          placeholder={t("Votre nom complet","Jina lako kamili")}
           autoCapitalize="words"
           editable={!busy}
         />
 
-        <Text style={styles.label}>Adresse e-mail</Text>
+        <Text style={styles.label}>{t("Adresse e-mail","Barua pepe")}</Text>
         <TextInput
           style={styles.input}
           value={email}
@@ -228,7 +226,7 @@ export default function InscriptionScreen() {
           editable={!busy}
         />
 
-        <Text style={styles.label}>Province</Text>
+        <Text style={styles.label}>{t("Province","Mkoa")}</Text>
         <Pressable
           style={styles.provinceButton}
           onPress={() => { Keyboard.dismiss(); setShowProvinces(true); }}
@@ -236,24 +234,24 @@ export default function InscriptionScreen() {
         >
           <Text style={styles.provinceText}>
             {loadingProvinces
-              ? 'Chargement des provinces...'
-              : selectedProvince?.name ?? 'Choisir une province'}
+              ? t("Chargement des provinces...","Inapakia mikoa...")
+              : selectedProvince?.name ?? t("Choisir une province","Chagua mkoa")}
           </Text>
           <ChevronDown color={NAVY} size={20} />
         </Pressable>
 
         {!!provinceError && (
           <View>
-            <Text style={styles.error}>{provinceError}</Text>
+            <Text style={styles.error}>{translateError(provinceError, t)}</Text>
             <Pressable style={styles.loginLink} onPress={() => setReload(n => n + 1)} disabled={loadingProvinces || busy}>
-              <Text style={styles.linkText}>Réessayer le chargement</Text>
+              <Text style={styles.linkText}>{t("Réessayer le chargement","Jaribu kupakia tena")}</Text>
             </Pressable>
           </View>
         )}
         <Modal visible={showProvinces} transparent animationType="fade" onRequestClose={() => setShowProvinces(false)}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalPanel}>
-              <Text style={styles.title}>Choisir une province</Text>
+              <Text style={styles.title}>{t("Choisir une province","Chagua mkoa")}</Text>
               <ScrollView keyboardShouldPersistTaps="always" style={{ maxHeight: 360 }}>
                 {provinces.map(province => (
                   <Pressable key={province.id} style={styles.provinceItem} accessibilityRole="button" accessibilityState={{ selected: provinceId === province.id }} onPress={() => {
@@ -266,34 +264,34 @@ export default function InscriptionScreen() {
                 ))}
               </ScrollView>
               <Pressable style={styles.loginLink} onPress={() => setShowProvinces(false)}>
-                <Text style={styles.linkText}>Annuler</Text>
+                <Text style={styles.linkText}>{t("Annuler","Ghairi")}</Text>
               </Pressable>
             </View>
           </View>
         </Modal>
 
-        <Text style={styles.label}>Mot de passe</Text>
+        <Text style={styles.label}>{t("Mot de passe","Nenosiri")}</Text>
         <TextInput
           style={styles.input}
           value={password}
           onChangeText={setPassword}
-          placeholder="12 caractères minimum"
+          placeholder={t("12 caractères minimum","Angalau herufi 12")}
           secureTextEntry
           autoComplete="new-password"
           editable={!busy}
         />
 
-        <Text style={styles.label}>Confirmer le mot de passe</Text>
+        <Text style={styles.label}>{t("Confirmer le mot de passe","Thibitisha nenosiri")}</Text>
         <TextInput
           style={styles.input}
           value={confirmPassword}
           onChangeText={setConfirmPassword}
-          placeholder="Confirmer le mot de passe"
+          placeholder={t("Confirmer le mot de passe","Thibitisha nenosiri")}
           secureTextEntry
           editable={!busy}
         />
 
-        {!!error && <Text style={styles.error}>{error}</Text>}
+        {!!error && <Text style={styles.error}>{translateError(error, t)}</Text>}
 
         <Pressable
           style={[styles.button, busy && styles.disabled]}
@@ -303,9 +301,7 @@ export default function InscriptionScreen() {
           {busy ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
-            <Text style={styles.buttonText}>
-              Créer mon compte
-            </Text>
+            <Text style={styles.buttonText}>{t("Créer mon compte","Fungua akaunti yangu")}</Text>
           )}
         </Pressable>
 
@@ -313,11 +309,9 @@ export default function InscriptionScreen() {
           style={styles.loginLink}
           onPress={() => router.replace('/connexion')}
         >
-          <Text style={styles.linkText}>
-            Déjà membre ? Se connecter
-          </Text>
+          <Text style={styles.linkText}>{t("Déjà membre ? Se connecter","Tayari mwanachama? Ingia")}</Text>
         </Pressable>
-      </ScrollView>
+      </KeyboardAwareScreen>
     </SafeAreaView>
   );
 }
@@ -325,7 +319,7 @@ export default function InscriptionScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#F7F8FA',
+    backgroundColor: '#F5F7FA',
   },
   content: {
     padding: 24,

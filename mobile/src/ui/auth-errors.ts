@@ -1,0 +1,27 @@
+const errors: Record<string,string> = {
+  "Veuillez saisir votre e-mail et votre mot de passe.": "Ingiza barua pepe na nenosiri lako.",
+  "Connexion impossible. Vérifiez vos identifiants ou l’activation de votre compte.": "Imeshindikana kuingia. Hakikisha taarifa zako na hali ya akaunti.",
+  "Veuillez saisir votre nom complet.": "Ingiza jina lako kamili.",
+  "Adresse e-mail invalide.": "Barua pepe si sahihi.",
+  "Le mot de passe doit contenir 12 à 128 caractères.": "Nenosiri lazima liwe na herufi 12 hadi 128.",
+  "Les mots de passe ne correspondent pas.": "Manenosiri hayalingani.",
+  "Veuillez sélectionner votre province.": "Chagua mkoa wako.",
+  "Les inscriptions sont temporairement indisponibles.": "Usajili haupatikani kwa sasa.",
+  "Cette adresse e-mail est déjà utilisée.": "Barua pepe hii tayari inatumika.",
+  "Inscription impossible. Vérifiez les informations et réessayez.": "Usajili umeshindikana. Hakikisha taarifa zako na ujaribu tena.",
+  "Impossible de charger les provinces. Vérifiez votre connexion.": "Imeshindikana kupakia mikoa. Angalia intaneti.",
+  "Saisissez le code a 6 chiffres.": "Ingiza msimbo wa tarakimu sita.",
+  "Verification non confirmee.": "Uthibitisho haujakamilika.",
+  "Code incorrect, expire ou verification indisponible.": "Msimbo si sahihi, umeisha muda au uthibitisho haupatikani.",
+  "Saisissez les six chiffres du code.": "Ingiza tarakimu sita za msimbo.",
+  "Utilisez un mot de passe de 12 à 128 caractères.": "Tumia nenosiri la herufi 12 hadi 128.",
+  "Code incorrect, expiré ou inutilisable. Demandez un nouveau code si nécessaire.": "Msimbo si sahihi au umeisha muda. Omba msimbo mpya ikihitajika.",
+  "Demande indisponible. Réessayez.": "Ombi halipatikani. Jaribu tena.",
+  "Réinitialisation indisponible.": "Kubadilisha nenosiri hakupatikani.",
+  "Trop de demandes. Réessayez plus tard.": "Maombi mengi. Jaribu baadaye.",
+  "Le serveur rencontre un problème.": "Seva ina tatizo.",
+  "La demande n’a pas pu être traitée.": "Ombi halikuweza kushughulikiwa.",
+  "Connexion impossible. Vérifiez le réseau et réessayez.": "Angalia intaneti na ujaribu tena.",
+  "Adresse du serveur non configurée.": "Anwani ya seva haijawekwa."
+};
+export function translateError(message:string,t:(fr:string,sw:string)=>string){return t(message,errors[message]??"Ombi halikufaulu. Jaribu tena.");}

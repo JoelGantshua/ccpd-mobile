@@ -1,11 +1,17 @@
+import { View } from 'react-native';
+import { OtpInput } from '../ui/OtpInput';
+import { translateError } from '../ui/auth-errors';
+import { useLanguage } from '../ui/language';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ApiError, apiRequest } from '../lib/api';
 
-const NAVY = '#102B48';
+const NAVY = '#0A2545';
 export default function PasswordResetScreen() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [stage, setStage] = useState<'email' | 'code' | 'done'>('email');
   const [code, setCode] = useState('');
@@ -52,37 +58,38 @@ export default function PasswordResetScreen() {
     } finally { lock.current = false; setBusy(false); }
   };
   return <SafeAreaView style={styles.safe}>
+    <View style={{alignItems:"flex-end",paddingHorizontal:16}}><LanguageSwitcher /></View>
     <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Pressable disabled={busy} accessibilityRole="button" onPress={() => router.replace('/connexion')}><Text style={styles.link}>Retour à la connexion</Text></Pressable>
-        <Text style={styles.title}>{stage === 'done' ? 'Mot de passe modifié' : 'Mot de passe oublié ?'}</Text>
+        <Pressable disabled={busy} accessibilityRole="button" onPress={() => router.replace('/connexion')}><Text style={styles.link}>{t("Retour à la connexion","Rudi kwenye kuingia")}</Text></Pressable>
+        <Text style={styles.title}>{stage === 'done' ? t("Mot de passe modifié","Nenosiri limebadilishwa") : t("Mot de passe oublié ?","Umesahau nenosiri?")}</Text>
         {stage === 'done' ? <>
-          <Text style={styles.info}>Votre mot de passe a été modifié. Connectez-vous avec votre nouveau mot de passe.</Text>
-          <Pressable style={styles.button} onPress={() => router.replace('/connexion')}><Text style={styles.white}>Se connecter</Text></Pressable>
+          <Text style={styles.info}>{t("Votre mot de passe a été modifié. Connectez-vous avec votre nouveau mot de passe.","Nenosiri lako limebadilishwa. Ingia kwa nenosiri jipya.")}</Text>
+          <Pressable style={styles.button} onPress={() => router.replace('/connexion')}><Text style={styles.white}>{t("Se connecter","Ingia")}</Text></Pressable>
         </> : <>
-          <Text style={styles.info}>{stage === 'email' ? 'Saisissez l’adresse e-mail de votre compte.' : 'Si votre compte est éligible, un code pourra être envoyé. Vérifiez aussi les courriers indésirables. Le code est valable 10 minutes après son émission.'}</Text>
-          <Text style={styles.label}>Adresse e-mail</Text>
-          <TextInput style={styles.input} accessibilityLabel="Adresse e-mail" value={email} onChangeText={setEmail} editable={!busy && stage === 'email'} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" maxLength={254} />
+          <Text style={styles.info}>{stage === 'email' ? t("Saisissez l’adresse e-mail de votre compte.","Ingiza barua pepe ya akaunti yako.") : t("Si votre compte est éligible, un code pourra être envoyé. Vérifiez aussi les courriers indésirables. Le code est valable 10 minutes après son émission.","Ikiwa akaunti yako inastahili, msimbo unaweza kutumwa. Angalia pia barua taka. Msimbo unatumika kwa dakika 10.")}</Text>
+          <Text style={styles.label}>{t("Adresse e-mail","Barua pepe")}</Text>
+          <TextInput style={styles.input} accessibilityLabel={t("Adresse e-mail","Barua pepe")} value={email} onChangeText={setEmail} editable={!busy && stage === 'email'} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" maxLength={254} />
           {stage === 'code' && <>
-            <Text style={styles.label}>Code à six chiffres</Text>
-            <TextInput style={styles.input} accessibilityLabel="Code à six chiffres" value={code} onChangeText={v => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" editable={!busy} maxLength={6} />
-            <Text style={styles.label}>Nouveau mot de passe (12 à 128 caractères)</Text>
-            <TextInput style={styles.input} accessibilityLabel="Nouveau mot de passe" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" editable={!busy} />
-            <Text style={styles.label}>Confirmer le mot de passe</Text>
-            <TextInput style={styles.input} accessibilityLabel="Confirmer le mot de passe" value={confirmation} onChangeText={setConfirmation} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={!busy} />
+            <Text style={styles.label}>{t("Code à six chiffres","Msimbo wa tarakimu sita")}</Text>
+            <OtpInput value={code} onChange={setCode} disabled={busy} />
+            <Text style={styles.label}>{t("Nouveau mot de passe (12 à 128 caractères)","Nenosiri jipya (herufi 12 hadi 128)")}</Text>
+            <TextInput style={styles.input} accessibilityLabel={t("Nouveau mot de passe","Nenosiri jipya")} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" editable={!busy} />
+            <Text style={styles.label}>{t("Confirmer le mot de passe","Thibitisha nenosiri")}</Text>
+            <TextInput style={styles.input} accessibilityLabel={t("Confirmer le mot de passe","Thibitisha nenosiri")} value={confirmation} onChangeText={setConfirmation} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={!busy} />
           </>}
-          {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
+          {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{translateError(error, t)}</Text>}
           <Pressable accessibilityRole="button" disabled={busy || (stage === 'email' && remaining > 0)} style={[styles.button, busy && styles.disabled]} onPress={stage === 'email' ? request : reset}>
-            {busy ? <ActivityIndicator color="white" /> : <Text style={styles.white}>{stage === 'email' ? 'Demander un code' : 'Modifier mon mot de passe'}</Text>}
+            {busy ? <ActivityIndicator color="white" /> : <Text style={styles.white}>{stage === 'email' ? t("Demander un code","Omba msimbo") : t("Modifier mon mot de passe","Badilisha nenosiri langu")}</Text>}
           </Pressable>
-          {stage === 'code' && <Pressable accessibilityRole="button" disabled={busy || remaining > 0} onPress={request}><Text style={[styles.link, remaining > 0 && styles.disabled]}>{remaining > 0 ? `Renvoyer dans ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}` : 'Renvoyer le code'}</Text></Pressable>}
+          {stage === 'code' && <Pressable accessibilityRole="button" disabled={busy || remaining > 0} onPress={request}><Text style={[styles.link, remaining > 0 && styles.disabled]}>{remaining > 0 ? `${t("Renvoyer dans","Tuma tena baada ya")} ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}` : t("Renvoyer le code","Tuma msimbo tena")}</Text></Pressable>}
         </>}
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F8FA' }, content: { flexGrow: 1, padding: 24, paddingTop: 32 },
+  safe: { flex: 1, backgroundColor: '#F5F7FA' }, content: { flexGrow: 1, padding: 24, paddingTop: 32 },
   title: { color: NAVY, fontSize: 25, fontWeight: '800', marginVertical: 24 }, info: { color: '#344054', lineHeight: 23, marginBottom: 24 },
   label: { color: NAVY, fontWeight: '700', marginBottom: 8 }, input: { minHeight: 52, backgroundColor: '#FFFFFF', borderColor: '#D7E0E9', borderWidth: 1, borderRadius: 12, paddingHorizontal: 15, marginBottom: 18, color: NAVY },
   button: { backgroundColor: NAVY, minHeight: 54, borderRadius: 12, alignItems: 'center', justifyContent: 'center', padding: 12 }, white: { color: '#FFFFFF', fontWeight: '800', textAlign: 'center' },
