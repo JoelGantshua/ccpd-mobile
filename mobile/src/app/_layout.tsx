@@ -1,8 +1,10 @@
-﻿import React from 'react';
+import React from 'react';
+import { LanguageProvider } from '../ui/language';
 import { Stack } from 'expo-router';
 
 export default function RootLayout() {
   return (
+    <LanguageProvider>
     <Stack
       screenOptions={{
         headerShown: false,
@@ -43,6 +45,7 @@ export default function RootLayout() {
         }}
       />
     </Stack>
+    </LanguageProvider>
   );
 }
 

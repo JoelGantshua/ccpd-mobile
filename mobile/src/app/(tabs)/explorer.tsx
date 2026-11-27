@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowUpRight,
+  ArrowLeft,
   BookOpen,
   Building2,
   FileText,
@@ -19,6 +20,8 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { router } from 'expo-router';
+import { LanguageSwitcher } from '../../ui/LanguageSwitcher';
+import { useLanguage } from '../../ui/language';
 
 const NAVY = '#0A2545';
 const GOLD = '#B99A65';
@@ -64,6 +67,7 @@ const items: Item[] = [
 ];
 
 export default function ExplorerScreen() {
+  const { t } = useLanguage();
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
   const [selected, setSelected] = useState<string | null>(null);
@@ -72,6 +76,13 @@ export default function ExplorerScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, backgroundColor: '#FFFFFF'}}>
+        <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} style={{minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8}}>
+          <ArrowLeft size={24} color={NAVY} />
+          <Text style={{color: NAVY, fontWeight: '700'}}>{t('Retour', 'Rudi')}</Text>
+        </Pressable>
+        <LanguageSwitcher />
+      </View>
       <ScrollView
         contentContainerStyle={[
           styles.page,

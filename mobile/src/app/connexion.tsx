@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -11,7 +12,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import { useLanguage } from '../ui/language';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, LogIn, LogOut, UserRound } from 'lucide-react-native';
 
@@ -25,31 +28,57 @@ import {
 const NAVY = '#102B48';
 
 export default function ConnexionScreen() {
+  const { t } = useLanguage();
+  const [sessionError, setSessionError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [user, setUser] = useState<CCPDUser | null>(null);
   const [checking, setChecking] = useState(true);
+  const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
+    if (busy) return;
     let active = true;
-
-    getCurrentUser()
-      .then((currentUser) => {
-        if (active) setUser(currentUser);
-      })
-      .catch(() => {
-        if (active) setMessage('Impossible de vérifier la session.');
-      })
-      .finally(() => {
+    let running = false;
+    const check = async () => {
+      if (!active || running) return;
+      running = true;
+      setChecking(true);
+      setSessionError(false);
+      try {
+        const current = await getCurrentUser();
+        if (active) { setUser(current); if (!current) setOpened(false); }
+      } catch {
+        if (active) setSessionError(true);
+      } finally {
+        running = false;
         if (active) setChecking(false);
-      });
-
-    return () => {
-      active = false;
+      }
     };
-  }, []);
+    void check();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'background') setOpened(false);
+      if (state === 'active') void check();
+    });
+    return () => { active = false; subscription.remove(); };
+  }, [busy, retry]));
+
+  const quickLogin = async () => {
+    setBusy(true);
+    setMessage('');
+    try {
+      const current = await getCurrentUser();
+      setUser(current);
+      setOpened(!!current);
+    } catch {
+      setSessionError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const login = async () => {
     if (!email.trim() || !password) {
@@ -108,7 +137,8 @@ export default function ConnexionScreen() {
           <Text style={styles.backText}>Retour</Text>
         </Pressable>
 
-        <Text style={styles.headerTitle}>Mon compte CCPD</Text>
+        <Text style={[styles.headerTitle, {flex: 1}]}>{t("Mon compte", "Akaunti yangu")}</Text>
+        <LanguageSwitcher />
       </View>
 
       <KeyboardAvoidingView
@@ -125,6 +155,25 @@ export default function ConnexionScreen() {
 
           {checking ? (
             <ActivityIndicator size="large" color={NAVY} />
+          ) : sessionError ? (
+            <>
+              <Text style={styles.error}>{t('Impossible de vérifier la session. Vérifiez votre connexion Internet.', 'Haiwezekani kuthibitisha kipindi chako. Angalia muunganisho wa intaneti.')}</Text>
+              <Pressable style={styles.button} onPress={() => setRetry(v => v + 1)}>
+                <Text style={styles.buttonText}>{t('Réessayer', 'Jaribu tena')}</Text>
+              </Pressable>
+            </>
+          ) : user && !opened ? (
+            <>
+              <Text style={styles.title}>{t('Heureux de vous retrouver', 'Tunafurahi kukuona tena')}</Text>
+              <Text style={styles.subtitle}>{t('Accédez à votre compte mémorisé.', 'Fungua akaunti yako iliyohifadhiwa.')}</Text>
+              <Pressable style={[styles.button, busy && styles.disabled]} onPress={quickLogin} disabled={busy} accessibilityRole="button">
+                {busy ? <ActivityIndicator color="#FFFFFF" /> : <LogIn size={19} color="#FFFFFF" />}
+                <Text style={styles.buttonText}>{t('Se connecter', 'Ingia')}</Text>
+              </Pressable>
+              <Pressable disabled={busy} onPress={() => Alert.alert(t('Changer de compte', 'Badilisha akaunti'), t('La session mémorisée sera supprimée.', 'Kipindi kilichohifadhiwa kitafutwa.'), [{text:t('Annuler','Ghairi'),style:'cancel'},{text:t('Continuer','Endelea'),style:'destructive',onPress:()=>{void logout();}}])} style={{paddingVertical:18,alignItems:'center'}}>
+                <Text style={styles.backText}>{t('Utiliser un autre compte', 'Tumia akaunti nyingine')}</Text>
+              </Pressable>
+            </>
           ) : user ? (
             <>
               <Text style={styles.title}>Bienvenue !</Text>
@@ -144,15 +193,18 @@ export default function ConnexionScreen() {
                 </Text>
               </View>
 
+              <Pressable style={styles.button} onPress={() => { setOpened(false); router.replace('/(tabs)'); }} disabled={busy}>
+                <Text style={styles.buttonText}>{t('Retour à l’accueil', 'Rudi mwanzo')}</Text>
+              </Pressable>
               <Pressable
-                style={[styles.button, busy && styles.disabled]}
-                onPress={logout}
+                style={[styles.button, {backgroundColor:'#64748B'}, busy && styles.disabled]}
+                onPress={() => Alert.alert(t('Déconnexion', 'Kutoka'), t('Vous devrez saisir vos identifiants à la prochaine connexion.', 'Utahitaji kuingiza taarifa zako tena.'), [{text:t('Annuler','Ghairi'),style:'cancel'},{text:t('Se déconnecter','Toka'),style:'destructive',onPress:()=>{void logout();}}])}
                 disabled={busy}
                 accessibilityRole="button"
               >
                 <LogOut size={19} color="#FFFFFF" />
                 <Text style={styles.buttonText}>
-                  {busy ? 'Déconnexion...' : 'Se déconnecter'}
+                  {busy ? t('Déconnexion...', 'Inatoka...') : t('Se déconnecter', 'Toka')}
                 </Text>
               </Pressable>
             </>
@@ -209,7 +261,7 @@ export default function ConnexionScreen() {
                   <LogIn size={19} color="#FFFFFF" />
                 )}
                 <Text style={styles.buttonText}>
-                  {busy ? 'Connexion...' : 'Se connecter'}
+                  {busy ? t('Connexion...', 'Inaingia...') : t('Se connecter', 'Ingia')}
                 </Text>
               </Pressable>
 

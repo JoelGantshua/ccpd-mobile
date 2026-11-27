@@ -191,7 +191,7 @@ if (PREVIEW_DOCTRINES) {
 
             <View style={s.headingCopy}>
               <Text style={s.overline}>
-                BIBLIOTHÈQUE CCPD MOBILE
+                BIBLIOTHÈQUE CCPD BLOC EST
               </Text>
               <Text style={s.title}>Doctrines</Text>
             </View>

@@ -176,7 +176,7 @@ const openPublication = async (id: string) => {
 
             <View style={s.headingCopy}>
               <Text style={s.overline}>
-                BIBLIOTHÈQUE CCPD MOBILE
+                BIBLIOTHÈQUE CCPD BLOC EST
               </Text>
               <Text style={s.title}>{title}</Text>
             </View>

@@ -21,7 +21,9 @@ import {
 
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import { useLanguage } from '../ui/language';
 
 import {
   ArrowLeft,
@@ -164,6 +166,7 @@ export default function EditorialLibrary({
 }: {
   mode: EditorialMode;
 }) {
+  const { t } = useLanguage();
   const section = sections[mode];
   const committee = mode === 'COMMITTEE';
 
@@ -391,7 +394,14 @@ export default function EditorialLibrary({
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+      <View style={styles.modalHeader}>
+        <Pressable accessibilityRole="button" style={styles.back} onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}>
+          <ArrowLeft size={24} color={NAVY} />
+          <Text style={styles.link}>{t('Retour', 'Rudi')}</Text>
+        </Pressable>
+        <LanguageSwitcher />
+      </View>
       <FlatList
         key={tablet ? 'tablet' : 'phone'}
         data={filtered}
@@ -413,20 +423,6 @@ export default function EditorialLibrary({
         }
         ListHeaderComponent={
           <View>
-            <Pressable
-              style={styles.back}
-              onPress={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.replace('/explorer');
-                }
-              }}
-            >
-              <ArrowLeft size={20} color={NAVY} />
-              <Text style={styles.link}>Retour</Text>
-            </Pressable>
-
             <View style={styles.hero}>
               <Text style={styles.overline}>
                 CCPD BLOC EST RDC
@@ -566,7 +562,8 @@ export default function EditorialLibrary({
         presentationStyle="fullScreen"
         onRequestClose={closeDetail}
       >
-        <SafeAreaView style={styles.safe}>
+        <SafeAreaProvider>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
               {committee ? 'Profil du membre' : 'Publication'}
@@ -577,7 +574,8 @@ export default function EditorialLibrary({
               style={styles.close}
               onPress={closeDetail}
             >
-              <X size={25} color={NAVY} />
+              <X size={24} color={NAVY} />
+              <Text style={styles.link}>{t('Fermer', 'Funga')}</Text>
             </Pressable>
           </View>
 
@@ -663,6 +661,7 @@ export default function EditorialLibrary({
             </ScrollView>
           )}
         </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
     </SafeAreaView>
   );
@@ -684,8 +683,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    minHeight: 44,
-    marginBottom: 12,
+    minHeight: 52,
+    paddingHorizontal: 12,
   },
   link: {
     color: NAVY,
@@ -894,10 +893,16 @@ const styles = StyleSheet.create({
     color: NAVY,
     fontSize: 18,
     fontWeight: '800',
+    flex: 1,
   },
   close: {
-    width: 44,
-    height: 44,
+    minWidth: 52,
+    minHeight: 52,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    backgroundColor: '#EDF2F7',
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
