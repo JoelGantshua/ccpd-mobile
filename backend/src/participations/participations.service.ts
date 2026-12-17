@@ -1,3 +1,4 @@
+import { StatisticsCacheService } from '../redis/statistics-cache.service.js';
 import {
     Injectable,
     BadRequestException,
@@ -9,7 +10,7 @@ import {
   @Injectable()
   export class ParticipationsService {
     constructor(
-      private readonly prisma: PrismaService,
+      private readonly prisma: PrismaService, private readonly cache: StatisticsCacheService
     ) {}
   
     async create(dto: CreateParticipationDto) {
@@ -45,6 +46,7 @@ import {
           },
         });
   
+      await this.cache.invalidate();
       return {
         success: true,
         message: 'Votre demande de participation a bien été reçue.',

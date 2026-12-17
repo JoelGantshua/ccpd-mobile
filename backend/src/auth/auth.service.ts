@@ -5,7 +5,6 @@ import {
   } from '@nestjs/common';
   import * as argon2 from 'argon2';
   import { UsersService } from '../users/users.service.js';
-  import type { RegisterDto } from './dto/register.dto.js';
   
   @Injectable()
   export class AuthService {
@@ -58,21 +57,5 @@ import {
       }
     }
   
-    // Méthode interne : aucune route HTTP
-    // publique n'est encore activée.
-    async registerMember(dto: RegisterDto) {
-      this.validatePassword(dto.password);
-  
-      const passwordHash = await this.hashPassword(
-        dto.password,
-      );
-  
-      return this.usersService.createMember({
-        fullName: dto.fullName,
-        email: dto.email,
-        passwordHash,
-        provinceId: dto.provinceId,
-      });
-    }
   }
   

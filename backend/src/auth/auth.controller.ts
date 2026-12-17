@@ -1,27 +1,25 @@
-﻿
+import { PasswordResetService } from './password-reset.service.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
+
 import {
     Body,
     Controller,
     Get,
     HttpCode,
-    HttpException,
     HttpStatus,
     Post,
     Req,
-    ServiceUnavailableException,
     UseGuards,
   } from '@nestjs/common';
   
   import { Throttle } from '@nestjs/throttler';
   
-  import { AuthService } from './auth.service.js';
+  import { EmailOutboxService } from './email-outbox.service.js';
   import { LoginService } from './login.service.js';
   import { SessionService } from './session.service.js';
   import { JwtAccessGuard } from './jwt-access.guard.js';
   
   import { EmailVerificationService } from './email-verification.service.js';
-  import { VerificationMailService } from './verification-mail.service.js';
-  import { UsersService } from '../users/users.service.js';
   
   import { RegisterDto } from './dto/register.dto.js';
   import { VerifyEmailDto } from './dto/verify-email.dto.js';
@@ -33,6 +31,7 @@ import {
     user: {
       id: string;
       fullName: string;
+      email: string;
       role: string;
       provinceId: string | null;
     };
@@ -41,44 +40,23 @@ import {
   @Controller('auth')
   export class AuthController {
     constructor(
-      private readonly authService: AuthService,
+      private readonly emailOutboxService: EmailOutboxService,
       private readonly emailVerificationService: EmailVerificationService,
-      private readonly verificationMailService: VerificationMailService,
-      private readonly usersService: UsersService,
       private readonly loginService: LoginService,
       private readonly sessionService: SessionService,
+      private readonly passwordResetService: PasswordResetService,
     ) {}
   
     @Post('register')
     @HttpCode(HttpStatus.ACCEPTED)
     @Throttle({ default: { limit: 3, ttl: 60_000 } })
     async register(@Body() dto: RegisterDto) {
-      if (!this.verificationMailService.isConfigured()) {
-        throw new ServiceUnavailableException(
-          'Inscription temporairement indisponible',
-        );
-      }
-  
-      const user = await this.authService.registerMember(dto);
-  
-      const verification =
-        await this.emailVerificationService.issueToken(user.id);
-  
-      try {
-        await this.verificationMailService.sendVerificationEmail(
-          user.email,
-          verification.token,
-        );
-      } catch {
-        throw new ServiceUnavailableException(
-          'Envoi de verification indisponible',
-        );
-      }
-  
+      await this.emailOutboxService.registerMember(dto);
+
       return {
         message: 'Inscription enregistree. Verifiez votre messagerie.',
         requiresEmailVerification: true,
-        requiresAdminApproval: true,
+        requiresAdminApproval: false,
       };
     }
   
@@ -98,69 +76,28 @@ import {
     async resendVerification(
       @Body() dto: ResendVerificationDto,
     ) {
-      if (!this.verificationMailService.isConfigured()) {
-        throw new ServiceUnavailableException(
-          'Service de verification indisponible',
-        );
-      }
-  
-      const response = {
-        message:
-          'Si ce compte necessite une verification, un e-mail pourra etre envoye.',
+      await this.emailOutboxService.resend(dto.email);
+      return {
+        message: 'Si ce compte necessite une verification, un e-mail pourra etre envoye.',
       };
-  
-      const user =
-        await this.usersService.findForAuthentication(
-          dto.email.trim().toLowerCase(),
-        );
-  
-      if (!user || user.emailVerifiedAt) {
-        return response;
-      }
-  
-      let token: string;
-  
-      try {
-        const verification =
-          await this.emailVerificationService.issueToken(user.id);
-  
-        token = verification.token;
-      } catch (error) {
-        if (
-          error instanceof HttpException &&
-          error.getStatus() === HttpStatus.TOO_MANY_REQUESTS
-        ) {
-          return response;
-        }
-  
-        throw error;
-      }
-  
-      try {
-        await this.verificationMailService.sendVerificationEmail(
-          user.email,
-          token,
-        );
-      } catch (error) {
-        // Diagnostic serveur uniquement : ne pas exposer
-        // les informations du compte dans la reponse HTTP.
-        console.error(
-          '[CCPD] Echec envoi verification SMTP',
-          error instanceof Error ? error.message : 'Erreur inconnue',
-        );
-      }
-  
-      return response;
     }
   
+    @Post('forgot-password')
+    @HttpCode(HttpStatus.ACCEPTED)
+    @Throttle({ default: { limit: 3, ttl: 60000 } })
+    async forgotPassword(@Body() dto: ResendVerificationDto) { return this.passwordResetService.request(dto.email); }
+    @Post('reset-password')
+    @HttpCode(HttpStatus.OK)
+    @Throttle({ default: { limit: 5, ttl: 60000 } })
+    async resetPassword(@Body() dto: ResetPasswordDto) { return this.passwordResetService.reset(dto.email,dto.code,dto.password); }
     @Post('login')
     @HttpCode(HttpStatus.OK)
     @Throttle({ default: { limit: 5, ttl: 60_000 } })
     async login(@Body() dto: LoginDto) {
-      const result = await this.loginService.login(dto);
+      const { passwordHash, ...result } = await this.loginService.login(dto);
   
       const session = await this.sessionService.createSession(
-        result.user.id,
+        result.user.id, passwordHash,
       );
   
       return {

@@ -1,4 +1,4 @@
-﻿import {
+import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -19,6 +19,7 @@ export class VerificationMailService {
   async sendVerificationEmail(
     recipient: string,
     code: string,
+    purpose: 'VERIFY_EMAIL' | 'RESET_PASSWORD' = 'VERIFY_EMAIL',
   ): Promise<void> {
     if (!this.isConfigured() || !/^\d{6}$/.test(code)) {
       throw new ServiceUnavailableException(
@@ -39,6 +40,10 @@ export class VerificationMailService {
       port,
       secure: port === 465,
       requireTLS: port !== 465,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000,
+      dnsTimeout: 10000,
       auth: {
         user: process.env.SMTP_USER!,
         pass: process.env.SMTP_PASSWORD!,
@@ -49,8 +54,8 @@ export class VerificationMailService {
       await transporter.sendMail({
         from: process.env.SMTP_FROM!,
         to: recipient,
-        subject: 'CCPD Mobile - Code de verification',
-        text: [
+        subject: purpose === 'RESET_PASSWORD' ? 'CCPD Mobile - Recuperation du mot de passe' : 'CCPD Mobile - Code de verification',
+        text: purpose === 'RESET_PASSWORD' ? `Votre code de recuperation CCPD Mobile : ${code}\nValable 10 minutes. Ne communiquez ce code a personne. Si vous n avez rien demande, ignorez ce message.` : [
           'Bienvenue sur CCPD Mobile.',
           '',
           `Votre code de verification est : ${code}`,
@@ -58,8 +63,8 @@ export class VerificationMailService {
           'Ce code expire apres 10 minutes.',
           'Ne communiquez ce code a personne.',
           '',
-          'Apres verification, votre compte devra',
-          'etre approuve par un administrateur.',
+          'Apres verification, vous pourrez vous connecter',
+          'a votre compte CCPD Mobile.',
           '',
           'Si vous n avez pas cree de compte,',
           'ignorez cet e-mail.',

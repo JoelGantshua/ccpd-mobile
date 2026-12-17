@@ -33,10 +33,13 @@ export class SessionService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async createSession(userId: string) {
+  async createSession(userId: string, passwordHash: string) {
     const refreshToken = createRefreshToken();
 
-    const session = await this.prisma.refreshSession.create({
+    const session = await this.prisma.$transaction(async tx => {
+      const allowed = await tx.$queryRaw<Array<{id: string}>>`SELECT "id" FROM "User" WHERE "id" = ${userId} AND "passwordHash" = ${passwordHash} AND "isActive" AND "emailVerifiedAt" IS NOT NULL AND ("role" <> 'MEMBRE' OR "accountStatus" = 'ACTIVE') FOR UPDATE`;
+      if (allowed.length !== 1) throw new UnauthorizedException('Session invalide ou expiree');
+      return tx.refreshSession.create({
       data: {
         userId,
         tokenHash: hashRefreshToken(refreshToken),
@@ -45,7 +48,8 @@ export class SessionService {
       select: {
         id: true,
       },
-    });
+      });
+    }, { maxWait: 5000, timeout: 15000 });
     
     const accessToken = await this.jwtService.signAsync({
       sub: userId,
@@ -88,11 +92,13 @@ export class SessionService {
       select: {
         id: true,
         isActive: true,
+        role: true,
+        accountStatus: true,
         emailVerifiedAt: true,
       },
     });
 
-    if (!user?.isActive || !user.emailVerifiedAt) {
+    if (!user?.isActive || !user.emailVerifiedAt || (user.role === 'MEMBRE' && user.accountStatus !== 'ACTIVE')) {
       throw new UnauthorizedException(
         'Session invalide ou expiree',
       );
@@ -114,6 +120,7 @@ export class SessionService {
           is: {
             isActive: true,
             emailVerifiedAt: { not: null },
+            OR: [{ role: { not: 'MEMBRE' } }, { accountStatus: 'ACTIVE' }],
           },
         },
       },

@@ -1,0 +1,27 @@
+﻿
+# CCPD - Security and generated files
+.env
+.env.*
+!.env.example
+!.env.sample
+*.bak
+*.backup
+*.pem
+*.key
+*.pfx
+*.p12
+*.p8
+*.jks
+*.mobileprovision
+*.log
+*.tsbuildinfo
+node_modules/
+dist/
+.expo/
+coverage/
+backups/
+
+# Local development assistants
+/backend/.agents/
+/backend/.claude/
+/backend/.windsurf/

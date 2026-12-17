@@ -1,4 +1,4 @@
-﻿import {
+import {
   Controller,
   Get,
   Patch,
@@ -18,18 +18,18 @@ export class AdminInstitutionController {
   constructor(private readonly institution: AdminInstitutionService) {}
 
   @Get('members')
-  members(@Query('provinceId') provinceId?: string, @Query('page') page?: string) {
-    return this.institution.members(provinceId, page);
+  members(@Query('provinceId') provinceId?: string, @Query('cursor') cursor?: string, @Query('search') search?: string, @Query('status') status?: string) {
+    return this.institution.members(provinceId, cursor, search, status);
   }
 
   @Get('opinions')
-  opinions(@Query('provinceId') provinceId?: string, @Query('page') page?: string) {
-    return this.institution.opinions(provinceId, page);
+  opinions(@Query('provinceId') provinceId?: string, @Query('cursor') cursor?: string) {
+    return this.institution.opinions(provinceId, cursor);
   }
 
   @Get('participations')
-  participations(@Query('provinceId') provinceId?: string, @Query('page') page?: string) {
-    return this.institution.participations(provinceId, page);
+  participations(@Query('provinceId') provinceId?: string, @Query('cursor') cursor?: string) {
+    return this.institution.participations(provinceId, cursor);
   }
 
   @Get('statistics')

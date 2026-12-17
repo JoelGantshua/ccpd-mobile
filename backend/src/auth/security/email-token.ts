@@ -6,6 +6,7 @@ const CODE_TTL_MINUTES = 10;
 export function hashEmailCode(
   userId: string,
   code: string,
+  purpose: 'VERIFY_EMAIL' | 'RESET_PASSWORD' = 'VERIFY_EMAIL',
 ): string {
   const secret = process.env.EMAIL_CODE_SECRET;
 
@@ -14,7 +15,7 @@ export function hashEmailCode(
   }
 
   return createHmac('sha256', secret)
-    .update(`${userId}:${code}`, 'utf8')
+    .update(purpose === 'RESET_PASSWORD' ? `ccpd-reset-v1:${userId}:${code}` : `${userId}:${code}`, 'utf8')
     .digest('hex');
 }
 

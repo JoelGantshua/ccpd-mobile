@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
   Routes,
@@ -12,7 +12,7 @@ import AdminLayout from './layouts/AdminLayout'
 import EditorialPage from './components/EditorialPage'
 import PublicationsPage from './components/PublicationsPage'
 import ReportsPage from './components/ReportsPage'
-import { logout } from './services/auth'
+import { logout, SESSION_EXPIRED_EVENT } from './services/auth'
 import type { AdminUser } from './types/auth'
 
 const pages = [
@@ -43,6 +43,12 @@ function PendingPage({ title }: { title: string }) {
 
 export default function App() {
   const [user, setUser] = useState<AdminUser | null>(null)
+
+  useEffect(() => {
+    const onExpired = () => setUser(null)
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+  }, [])
 
   async function handleLogout() {
     try {
