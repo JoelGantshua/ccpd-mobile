@@ -31,6 +31,7 @@ import {
     user: {
       id: string;
       fullName: string;
+      email: string;
       role: string;
       provinceId: string | null;
     };

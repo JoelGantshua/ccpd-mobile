@@ -1,9 +1,11 @@
+import { QueryProvider } from '../ui/QueryProvider';
 import React from 'react';
 import { LanguageProvider } from '../ui/language';
 import { Stack } from 'expo-router';
 
 export default function RootLayout() {
   return (
+    <QueryProvider>
     <LanguageProvider>
     <Stack
       screenOptions={{
@@ -46,6 +48,7 @@ export default function RootLayout() {
       />
     </Stack>
     </LanguageProvider>
+    </QueryProvider>
   );
 }
 

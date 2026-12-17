@@ -38,17 +38,34 @@ enum AccountStatus {
 }
 
 model User {
+  gender               String?
+  ageGroup             String?
+  sector               String?
+  professionalCategory String?
+  politicalMandate     String?
+
+  lastName       String?
+  firstName      String?
+  phone          String?
+  city           String?
+  municipality   String?
+  component      String?
+  institution    String?
+  position       String?
+  electoralInfo  String?
+  participations Participation[]
+
   passwordResetToken PasswordResetToken?
-  accountAudits AccountStatusAudit[] @relation("AuditSubject")
-  performedAudits AccountStatusAudit[] @relation("AuditActor")
-  accountStatus AccountStatus?
-  emailOutbox EmailOutbox[]
-  id           String   @id @default(uuid())
-  fullName     String
-  email        String   @unique
-  passwordHash String
-  role         UserRole @default(MEMBRE)
-  isActive     Boolean  @default(true)
+  accountAudits      AccountStatusAudit[] @relation("AuditSubject")
+  performedAudits    AccountStatusAudit[] @relation("AuditActor")
+  accountStatus      AccountStatus?
+  emailOutbox        EmailOutbox[]
+  id                 String               @id @default(uuid())
+  fullName           String
+  email              String               @unique
+  passwordHash       String
+  role               UserRole             @default(MEMBRE)
+  isActive           Boolean              @default(true)
 
   provinceId String?
   province   Province? @relation(fields: [provinceId], references: [id])
@@ -118,7 +135,6 @@ model Opinion {
   @@index([provinceId, createdAt])
   @@index([authorId])
   @@index([status, createdAt])
-
   @@index([createdAt(sort: Desc), id(sort: Asc)])
   @@index([provinceId, createdAt(sort: Desc), id(sort: Asc)])
 }
@@ -155,8 +171,8 @@ model Publication {
 
   opinions Opinion[]
 
-  @@index([type, status, publishedAt])
   @@unique([doctrineNumber, doctrineVersion])
+  @@index([type, status, publishedAt])
 }
 
 enum ParticipationStatus {
@@ -166,6 +182,35 @@ enum ParticipationStatus {
 }
 
 model Participation {
+  gender               String?
+  ageGroup             String?
+  sector               String?
+  professionalCategory String?
+  politicalMandate     String?
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  lastName          String?
+  firstName         String?
+  city              String?
+  municipality      String?
+  component         String?
+  institution       String?
+  position          String?
+  electoralInfo     String?
+  participationType String?
+
+  certifiedAccuracy       Boolean?
+  acceptedRules           Boolean?
+  acceptedConfidentiality Boolean?
+  commitmentVersion       String?
+  commitmentAcceptedAt    DateTime?
+
+  signedAtPlace String?
+  signedDate    DateTime?
+  signatureName String?
+
   id              String              @id @default(uuid())
   fullName        String
   email           String
@@ -180,10 +225,10 @@ model Participation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([userId, createdAt(sort: Desc), id])
   @@index([status, createdAt])
   @@index([provinceId, createdAt])
   @@index([email])
-
   @@index([createdAt(sort: Desc), id(sort: Asc)])
   @@index([provinceId, createdAt(sort: Desc), id(sort: Asc)])
 }
@@ -229,7 +274,6 @@ model Article {
   @@index([category, status, publishedAt])
 }
 
-
 enum EmailOutboxStatus {
   PENDING
   PROCESSING
@@ -245,28 +289,27 @@ enum EmailPurpose {
 }
 
 model EmailOutbox {
-  purpose EmailPurpose @default(VERIFY_EMAIL)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  id                String            @id @default(uuid())
-  userId            String
-  tokenHash         String
-  encryptedPayload  String?
-  status            EmailOutboxStatus @default(PENDING)
-  attempts          Int               @default(0)
-  nextAttemptAt     DateTime          @default(now())
-  expiresAt         DateTime
-  processingUntil   DateTime?
-  leaseId           String?
-  sentAt            DateTime?
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  purpose          EmailPurpose      @default(VERIFY_EMAIL)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String            @id @default(uuid())
+  userId           String
+  tokenHash        String
+  encryptedPayload String?
+  status           EmailOutboxStatus @default(PENDING)
+  attempts         Int               @default(0)
+  nextAttemptAt    DateTime          @default(now())
+  expiresAt        DateTime
+  processingUntil  DateTime?
+  leaseId          String?
+  sentAt           DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
   @@index([status, nextAttemptAt])
   @@index([status, processingUntil])
   @@index([expiresAt])
   @@index([userId])
 }
-
 
 enum AccountAuditAction {
   APPROVE
@@ -277,30 +320,31 @@ enum AccountAuditAction {
 }
 
 model AccountStatusAudit {
-  id String @id @default(uuid())
-  userId String
-  actorId String
-  user User @relation("AuditSubject", fields: [userId], references: [id], onDelete: Restrict)
-  actor User @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
-  previousStatus AccountStatus
-  newStatus AccountStatus
-  action AccountAuditAction
-  reason String
-  revokedSessions Int @default(0)
-  createdAt DateTime @default(now())
+  id              String             @id @default(uuid())
+  userId          String
+  actorId         String
+  user            User               @relation("AuditSubject", fields: [userId], references: [id], onDelete: Restrict)
+  actor           User               @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  previousStatus  AccountStatus
+  newStatus       AccountStatus
+  action          AccountAuditAction
+  reason          String
+  revokedSessions Int                @default(0)
+  createdAt       DateTime           @default(now())
+
   @@index([userId, createdAt(sort: Desc), id])
   @@index([actorId, createdAt(sort: Desc)])
 }
 
-
 model PasswordResetToken {
-  id String @id @default(uuid())
-  userId String @unique
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String @unique
-  expiresAt DateTime
+  id         String    @id @default(uuid())
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
   consumedAt DateTime?
-  attempts Int @default(0)
-  createdAt DateTime @default(now())
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+
   @@index([expiresAt])
 }

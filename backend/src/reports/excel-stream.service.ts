@@ -65,10 +65,10 @@ export class ExcelStreamService {
     }s.commit();
    }
    if(kind==='all'||kind==='participations'){
-    const s=sheet('Participations',['Province','Nom','Email','Téléphone','Motivation','Statut','Email vérifié','Date UTC']);
+    const s=sheet('Participations',['Province','Nom','Email','Téléphone','Motivation','Statut','Email vérifié','Date UTC','Sexe','Tranche d’âge','Secteur d’activité','Catégorie professionnelle','Mandat politique']);
     for(const g of groups){if(g.id===null)continue;let cursor:{createdAt:Date;id:string}|undefined;
-     while(true){const page=await this.prisma.participation.findMany({where:{provinceId:g.id,createdAt:{lte:cutoff},...(cursor?{OR:[{createdAt:{lt:cursor.createdAt}},{createdAt:cursor.createdAt,id:{gt:cursor.id}}]}:{})},orderBy:[{createdAt:'desc'},{id:'asc'}],take:batch,select:{id:true,createdAt:true,fullName:true,email:true,phone:true,motivation:true,status:true,emailVerifiedAt:true}});
-      await advance(page.length);for(const x of page)s.addRow([g.name,text(x.fullName),text(x.email),text(x.phone??''),text(x.motivation),state(x.status),x.emailVerifiedAt?'Oui':'Non',date(x.createdAt)]).commit();if(page.length<batch)break;cursor=page[page.length-1];
+     while(true){const page=await this.prisma.participation.findMany({where:{provinceId:g.id,createdAt:{lte:cutoff},...(cursor?{OR:[{createdAt:{lt:cursor.createdAt}},{createdAt:cursor.createdAt,id:{gt:cursor.id}}]}:{})},orderBy:[{createdAt:'desc'},{id:'asc'}],take:batch,select:{id:true,createdAt:true,fullName:true,email:true,phone:true,motivation:true,gender:true,ageGroup:true,sector:true,professionalCategory:true,politicalMandate:true,status:true,emailVerifiedAt:true}});
+      await advance(page.length);for(const x of page)s.addRow([g.name,text(x.fullName),text(x.email),text(x.phone??''),text(x.motivation),state(x.status),x.emailVerifiedAt?'Oui':'Non',date(x.createdAt),text(x.gender??''),text(x.ageGroup??''),text(x.sector??''),text(x.professionalCategory??''),text(x.politicalMandate??'')]).commit();if(page.length<batch)break;cursor=page[page.length-1];
      }
     }s.commit();
    }

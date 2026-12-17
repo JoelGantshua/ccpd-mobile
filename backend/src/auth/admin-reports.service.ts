@@ -17,7 +17,7 @@ export class AdminReportsService {
   const [m,o,p]=await this.prisma.$transaction([
    this.prisma.user.findMany({where:{...where,role:'MEMBRE'},select:{fullName:true,email:true,provinceId:true,accountStatus:true,createdAt:true},orderBy:[{provinceId:'asc'},{createdAt:'asc'},{id:'asc'}],take:cap+1}),
    this.prisma.opinion.findMany({where,select:{provinceId:true,authorName:true,isAnonymous:true,content:true,status:true,createdAt:true,publication:{select:{title:true,doctrineVersion:true}}},orderBy:[{provinceId:'asc'},{createdAt:'asc'},{id:'asc'}],take:cap+1}),
-   this.prisma.participation.findMany({where:pw,select:{provinceId:true,fullName:true,email:true,phone:true,motivation:true,status:true,emailVerifiedAt:true,createdAt:true},orderBy:[{provinceId:'asc'},{createdAt:'asc'},{id:'asc'}],take:cap+1})
+   this.prisma.participation.findMany({where:pw,select:{provinceId:true,fullName:true,email:true,phone:true,motivation:true,gender:true,ageGroup:true,sector:true,professionalCategory:true,politicalMandate:true,status:true,emailVerifiedAt:true,createdAt:true},orderBy:[{provinceId:'asc'},{createdAt:'asc'},{id:'asc'}],take:cap+1})
   ],{isolationLevel:'RepeatableRead'});
   if(m.length>cap||o.length>cap||p.length>cap) throw new PayloadTooLargeException('Rapport trop volumineux; choisir une province');
   const w=new Workbook();w.creator='CCPD';w.created=new Date();
@@ -41,7 +41,7 @@ export class AdminReportsService {
   }
   if(kind==='all'||kind==='members')sheet('Membres',['Province','Nom','Email','Statut','Inscription UTC'],m.map(x=>[name(x.provinceId),x.fullName,x.email,memberState(x),date(x.createdAt)]));
   if(kind==='all'||kind==='opinions')sheet('Avis',['Province','Auteur','Publication','Version','Contenu','Statut','Date UTC'],o.map(x=>[name(x.provinceId),x.isAnonymous?'Anonyme':x.authorName??'Non renseigné',x.publication?.title??'Non associée',x.publication?.doctrineVersion??'',x.content,state(x.status),date(x.createdAt)]));
-  if(kind==='all'||kind==='participations')sheet('Participations',['Province','Nom','Email','Téléphone','Motivation','Statut','Email vérifié','Date UTC'],p.map(x=>[name(x.provinceId),x.fullName,x.email,x.phone??'',x.motivation,state(x.status),x.emailVerifiedAt?'Oui':'Non',date(x.createdAt)]));
+  if(kind==='all'||kind==='participations')sheet('Participations',['Province','Nom','Email','Téléphone','Motivation','Statut','Email vérifié','Date UTC','Sexe','Tranche d’âge','Secteur d’activité','Catégorie professionnelle','Mandat politique'],p.map(x=>[name(x.provinceId),x.fullName,x.email,x.phone??'',x.motivation,state(x.status),x.emailVerifiedAt?'Oui':'Non',date(x.createdAt),x.gender??'',x.ageGroup??'',x.sector??'',x.professionalCategory??'',x.politicalMandate??'']));
   return Buffer.from(await w.xlsx.writeBuffer());
  }
 }

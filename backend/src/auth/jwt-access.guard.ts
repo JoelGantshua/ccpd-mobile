@@ -24,6 +24,7 @@ export class JwtAccessGuard implements CanActivate {
       user?: {
         id: string;
         fullName: string;
+        email: string;
         role: string;
         provinceId: string | null;
       };
@@ -95,6 +96,7 @@ export class JwtAccessGuard implements CanActivate {
       select: {
         id: true,
         fullName: true,
+        email: true,
         role: true,
         provinceId: true,
         isActive: true,
@@ -115,6 +117,7 @@ export class JwtAccessGuard implements CanActivate {
     request.user = {
       id: user.id,
       fullName: user.fullName,
+      email: user.email,
       role: user.role,
       provinceId: user.provinceId,
     };

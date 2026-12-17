@@ -1,3 +1,4 @@
+import { MembersModule } from './members/members.module.js';
 import { QueuesModule } from './queues/queues.module.js';
 import { RedisService } from './redis/redis.service.js';
 import { DistributedThrottlerStorage, rateKey } from './redis/distributed-throttler.storage.js';
@@ -57,6 +58,7 @@ import { ParticipationsModule } from './participations/participations.module.js'
     AuthModule,
 
     UsersModule,
+    MembersModule,
 
     AvisModule,
 

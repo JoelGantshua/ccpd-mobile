@@ -7,6 +7,7 @@ const REFRESH_KEY = 'ccpd_refresh_token';
 export type CCPDUser = {
   id: string;
   fullName: string;
+  email?: string;
   role: string;
   provinceId: string | null;
 };
